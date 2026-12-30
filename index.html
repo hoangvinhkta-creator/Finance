@@ -300,6 +300,7 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;background
 .tbl tr.grp .chev{display:inline-block;width:12px;color:var(--mute);font-weight:400}
 .tbl tr.grp.coin td{cursor:default}
 .tbl tr.grp td .cnt{font-weight:400;color:var(--mute);font-size:11px;margin-left:6px}
+.ledger4 .tbl tr.sub td.first{padding-left:24px}   /* khoản con trong nhóm Mừng cưới, thụt vào dưới tên nhóm */
 /* Kịch bản: thanh trượt + biểu đồ chiếu 24 tháng ở đầu popup */
 .scntop{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:0 0 10px}
 .scnslide{display:flex;align-items:center;gap:10px;flex:1 1 260px;min-width:0}
@@ -1253,7 +1254,7 @@ const state = {
   data:{transactions:[], debts:[], holdings:[], transfers:[], prices:{}, months:{}, snaps:{}, paper:{}, settings:{}},
   month: thisMonth(), view:'tong', showSettled:false, dcaFilter:'', dcaCoin:'eth', stockSym:'FPT', tradeMkt:'stock', tradeSym:{stock:'FPT', coin:'BTC'}, tradeSet:{stock:'PICK', coin:'PICK'}, planVariant:'A',
   edit:{chi:null, thu:null, receivable:null, payable:null},
-  period:'m0', ovChart:'day', ovMetric:'nw', exUnusual:false, scn:{prices:{}, name:'', key:null, cryptoPct:0}, holdOpen:{},
+  period:'m0', ovChart:'day', ovMetric:'nw', exUnusual:false, scn:{prices:{}, name:'', key:null, cryptoPct:0}, holdOpen:{}, weddingOpen:false,
 };
 const D = state.data;
 const settings = () => D.settings;
@@ -2972,6 +2973,13 @@ function testLedger(){
   D.prices.gold_pd = {value:20000};                       // giá vàng nhảy sau khi đã ghi
   chk('đảo lại vẫn về đúng 3 chỉ dù giá đã đổi', txAssetApply(after, gtx, -1), 3);
 
+  console.log('%c6 — khoản họ nợ có ghi chú "mừng cưới" gom thành một nhóm','font-weight:600');
+  const w = [{id:'1',note:''},{id:'2',note:'Mừng cưới'},{id:'3',note:'mung  cuoi 12/10'},{id:'4',note:'MỪNG CƯỚI'.normalize('NFD')},{id:'5'},{id:'6',note:'cưới vợ'}];
+  const ws = weddingSplit(w);
+  chk('nhận đủ hoa thường, không dấu, kèm chữ khác', ws.wedding.map(d=>d.id), ['2','3','4']);
+  chk('khoản khác giữ nguyên thứ tự', ws.rest.map(d=>d.id), ['1','5','6']);
+  chk('chỉ một khoản ⇒ không gom', weddingSplit(w.slice(0,2)), {rest:w.slice(0,2), wedding:[]});
+
   D.holdings = savedH; D.prices = savedP;
   console.log(`%c${ok} đạt · ${bad} hỏng`, `font-weight:700;color:${bad?'#c0392b':'#1e8e3e'}`);
   return {ok, bad};
@@ -4440,17 +4448,26 @@ function debtTileHtml(){
   return `<div class="stat"><div class="lbl">Công nợ ròng <span class="nomonth">hôm nay</span></div><div class="val">${fmtBig(t.net)}</div>
     <div class="sub">họ nợ ${fmtBig(t.recv)} − mình nợ ${fmtBig(t.pay)} + chưa nhận ${fmtBig(t.pending)}</div></div>`;
 }
+/* Khoản họ nợ mình có ghi chú "mừng cưới" (không phân biệt hoa thường, có dấu hay không) gom vào một dòng thả xuống.
+   Suy ra từ ghi chú sẵn có, không thêm trường mới. Chỉ có một khoản thì để nguyên dòng thường — gom lại không gọn hơn mà còn giấu mất tên. */
+const plainText = s => String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+const isWedding = d => plainText(d.note).includes('mung cuoi');
+function weddingSplit(list){
+  const wedding = list.filter(isWedding);
+  return wedding.length<2 ? {rest:list, wedding:[]} : {rest:list.filter(d=>!isWedding(d)), wedding};
+}
 function renderDebts(){
   const t = debtTotals();
   el('showSettled').checked = state.showSettled;
   const list = dir => D.debts.filter(d=>d.direction===dir && (state.showSettled || !d.settled)).sort((a,b)=>(a.settled?1:0)-(b.settled?1:0) || (a.createdAt||0)-(b.createdAt||0));
-  const row = d => `<tr class="${d.settled?'settled':''}" data-id="${d.id}">
+  const row = (d, sub) => { const note = sub && plainText(d.note)==='mung cuoi' ? '' : d.note||'';   // trong nhóm thì khỏi lặp lại đúng chữ "Mừng cưới"
+    return `<tr class="${d.settled?'settled':''}${sub?' sub':''}" data-id="${d.id}">
       <td class="name first">
         <div class="rn" title="${esc(d.party)}">${esc(d.party)}</div>
-        ${d.note||d.rate>0?`<small>${esc(d.note||'')}${d.note&&d.rate>0?' · ':''}${d.rate>0?fmtNum(d.rate,1)+'%/năm':''}</small>`:''}
+        ${note||d.rate>0?`<small>${esc(note)}${note&&d.rate>0?' · ':''}${d.rate>0?fmtNum(d.rate,1)+'%/năm':''}</small>`:''}
       </td>
       <td class="act">${d.settled?rowBtn('reopen',IC_UNDO,'Mở lại'):rowBtn('settle',IC_CHECK,'Tất toán','tag')}${rowBtn('edit',IC_EDIT,'Sửa')}${rowBtn('del',IC_DEL,'Xoá')}</td>
-      <td class="n last">${fmtK(Math.round(debtValue(d)))}</td></tr>`;
+      <td class="n last">${fmtK(Math.round(debtValue(d)))}</td></tr>`; };
   /* Thu chưa nhận cũng là tiền người ta nợ mình nên phải nằm trong công nợ ròng.
      Khoản của tháng đang xem đã hiện đầy đủ ở cột Thu ngay bên cạnh ⇒ gộp một dòng cho khỏi lặp.
      Khoản của tháng khác không nhìn thấy ở đâu khác ⇒ liệt kê từng khoản. */
@@ -4463,8 +4480,14 @@ function renderDebts(){
     (pendOther.length ? head(pendHere.length?'Thu chưa nhận từ tháng khác':'Thu chưa nhận từ tháng khác')+
        pendOther.map(x=>`<tr class="pending" data-tx="${x.id}"><td class="name first"><div class="rn" title="${esc(x.name)}">${esc(x.name)}</div><small>${fmtMonthLong(x.month)}${x.parts?' · '+esc(partsStr(x.parts)):''}</small></td><td class="act">${rowBtn('received',IC_CHECK,'Đã nhận','tag')}</td><td class="n last">${fmtK(x.amount)}</td></tr>`).join('') : '');
   const empty = '<tr><td class="empty" colspan="3">Không có khoản nào</td></tr>';
-  el('rowsRecv').innerHTML = (list('receivable').map(row).join('') || (pend.length?'':empty)) + pendRows;
-  el('rowsPay').innerHTML = list('payable').map(row).join('') || empty;
+  const { rest, wedding } = weddingSplit(list('receivable'));
+  const live = wedding.filter(d=>!d.settled);   // tổng và số đếm chỉ tính khoản còn nợ, kể cả khi đang hiện nợ đã tất toán
+  const wedRows = !wedding.length ? '' :
+    `<tr class="grp" data-grp="wedding" title="Bấm để ${state.weddingOpen?'gập lại':'xem từng khoản'}"><td class="name first"><div class="rn"><span class="chev">${state.weddingOpen?'▾':'▸'}</span>Mừng cưới<span class="cnt">${live.length} khoản</span></div></td><td class="act"></td><td class="n last">${fmtK(Math.round(sum(live, debtValue)))}</td></tr>`+
+    (state.weddingOpen ? wedding.map(d=>row(d,true)).join('') : '');
+  const recvRows = rest.filter(d=>!d.settled).map(d=>row(d)).join('') + wedRows + rest.filter(d=>d.settled).map(d=>row(d)).join('');
+  el('rowsRecv').innerHTML = (recvRows || (pend.length?'':empty)) + pendRows;
+  el('rowsPay').innerHTML = list('payable').map(d=>row(d)).join('') || empty;
   el('recvTotal').textContent = fmtK(Math.round(t.recv+t.pending)); el('payTotal').textContent = fmtK(Math.round(t.pay));
 }
 el('showSettled').onchange = e=>{ state.showSettled=e.target.checked; render(); };
@@ -4481,12 +4504,14 @@ document.querySelectorAll('#view-dongtien form.debt').forEach(f=>{
     const rate = f.rate.value.trim()==='' ? null : parseNum(f.rate.value);
     if(rate!=null && (isNaN(rate) || rate<0)){ shake(f.rate); f.rate.focus(); return; }
     const doc = { party, direction:dir, unit:u.unit, quantity:q, priceKey:u.priceKey, note:f.note.value.trim(), rate };
+    if(dir==='receivable' && isWedding(doc)) state.weddingOpen = true;   // mở nhóm để thấy ngay khoản vừa ghi, khỏi tưởng là chưa lưu
     if(state.edit[dir]) updateDebt(state.edit[dir], doc); else addDebt(doc);
     resetDebtForm(f);
   });
 });
 function resetDebtForm(f){ state.edit[f.dataset.dir]=null; f.classList.remove('editing'); f.party.value=''; f.quantity.value=''; f.note.value=''; f.rate.value=''; f.querySelector('button[type=submit]').textContent='Thêm'; f.party.focus(); }
 for(const id of ['rowsRecv','rowsPay']) el(id).addEventListener('click', e=>{
+  if(e.target.closest('tr.grp')){ state.weddingOpen = !state.weddingOpen; renderDebts(); return; }
   const b=e.target.closest('button[data-act]'); if(!b) return;
   const tr=b.closest('tr');
   if(tr.dataset.tx){ const x=D.transactions.find(t=>t.id===tr.dataset.tx); if(x) receiveDialog(x); return; }

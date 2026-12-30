@@ -286,6 +286,16 @@ Bấm **Thêm**.
 App tự quy ra tiền theo giá vàng đang lưu, nên khi giá vàng lên xuống thì giá trị khoản nợ tự đổi
 theo. Đây là điểm mạnh: nợ vàng phải trả bằng vàng, không phải bằng số tiền lúc vay.
 
+### Tiền mừng cưới
+
+Khoản nào có chữ `Mừng cưới` trong ô **Ghi chú** thì app tự gom vào một dòng **Mừng cưới** trong cột
+Họ nợ mình, ghi sẵn số khoản và tổng tiền. Bấm vào dòng đó để mở ra xem từng người, bấm lần nữa để gập lại.
+
+- Viết hoa, viết thường, không dấu đều được. Ghi thêm chữ khác cũng được, ví dụ `Mừng cưới 12/10`.
+- Bên trong vẫn sửa, xoá, bấm **✓** như mọi khoản nợ khác.
+- Chỉ có một khoản mừng cưới thì app để nguyên dòng thường, từ hai khoản trở lên mới gom.
+- Muốn đưa một khoản ra khỏi nhóm: sửa ghi chú của khoản đó, bỏ chữ `Mừng cưới`.
+
 ## 4.2. Ghi khoản mình nợ người ta
 
 Làm y hệt, chỉ khác là điền vào cột **Mình nợ**. Ví dụ tên `Thẻ tín dụng VP`, số tiền `25000`.
