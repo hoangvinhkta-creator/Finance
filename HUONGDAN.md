@@ -288,7 +288,7 @@ theo. Đây là điểm mạnh: nợ vàng phải trả bằng vàng, không ph�
 
 ### Tiền mừng cưới
 
-Khoản nào có chữ `Mừng cưới` trong ô **Ghi chú** thì app tự gom vào một dòng **Mừng cưới** trong cột
+Khoản nào có chữ `Mừng cưới` trong ô **Ghi chú** thì app tự gom vào một dòng **Mừng cưới** ở đầu cột
 Họ nợ mình, ghi sẵn số khoản và tổng tiền. Bấm vào dòng đó để mở ra xem từng người, bấm lần nữa để gập lại.
 
 - Viết hoa, viết thường, không dấu đều được. Ghi thêm chữ khác cũng được, ví dụ `Mừng cưới 12/10`.

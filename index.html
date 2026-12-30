@@ -301,6 +301,7 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;background
 .tbl tr.grp.coin td{cursor:default}
 .tbl tr.grp td .cnt{font-weight:400;color:var(--mute);font-size:11px;margin-left:6px}
 .ledger4 .tbl tr.sub td.first{padding-left:24px}   /* khoản con trong nhóm Mừng cưới, thụt vào dưới tên nhóm */
+.ledger4 .tbl tr.sub + tr:not(.sub) td{border-top:2px solid var(--faint)}   /* hết nhóm: 2px để thắng viền 1px của dòng trên (border-collapse) */
 /* Kịch bản: thanh trượt + biểu đồ chiếu 24 tháng ở đầu popup */
 .scntop{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:0 0 10px}
 .scnslide{display:flex;align-items:center;gap:10px;flex:1 1 260px;min-width:0}
@@ -4485,7 +4486,7 @@ function renderDebts(){
   const wedRows = !wedding.length ? '' :
     `<tr class="grp" data-grp="wedding" title="Bấm để ${state.weddingOpen?'gập lại':'xem từng khoản'}"><td class="name first"><div class="rn"><span class="chev">${state.weddingOpen?'▾':'▸'}</span>Mừng cưới<span class="cnt">${live.length} khoản</span></div></td><td class="act"></td><td class="n last">${fmtK(Math.round(sum(live, debtValue)))}</td></tr>`+
     (state.weddingOpen ? wedding.map(d=>row(d,true)).join('') : '');
-  const recvRows = rest.filter(d=>!d.settled).map(d=>row(d)).join('') + wedRows + rest.filter(d=>d.settled).map(d=>row(d)).join('');
+  const recvRows = wedRows + rest.map(d=>row(d)).join('');   // nhóm luôn đứng đầu để không lẫn giữa các khoản nợ thường (owner chốt)
   el('rowsRecv').innerHTML = (recvRows || (pend.length?'':empty)) + pendRows;
   el('rowsPay').innerHTML = list('payable').map(d=>row(d)).join('') || empty;
   el('recvTotal').textContent = fmtK(Math.round(t.recv+t.pending)); el('payTotal').textContent = fmtK(Math.round(t.pay));
